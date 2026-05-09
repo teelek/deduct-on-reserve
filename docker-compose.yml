@@ -1,0 +1,24 @@
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    command: redis-server --notify-keyspace-events Ex
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      REDIS_ADDR: redis:6379
+      HTTP_ADDR: ":8080"
+      # RESERVE_TTL_SECONDS: "60"
+      # ROLLBACK_TTL_BUFFER_SECONDS: "10"
+    depends_on:
+      redis:
+        condition: service_healthy

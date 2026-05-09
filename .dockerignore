@@ -1,0 +1,7 @@
+.git
+bin
+*.md
+!README.md
+.dockerignore
+docker-compose*.yml
+Makefile

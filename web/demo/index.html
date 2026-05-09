@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Reserved Unit Service — Demo</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --panel: #1a2332;
+      --text: #e7ecf3;
+      --muted: #8b98a8;
+      --accent: #3d8bfd;
+      --ok: #3ecf8e;
+      --warn: #f5a524;
+      --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font);
+      background: radial-gradient(1200px 600px at 20% -10%, #1e3a5f 0%, transparent 55%), var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      padding: 1.25rem 1.5rem;
+      border-bottom: 1px solid #253042;
+      background: rgba(26, 35, 50, 0.85);
+      backdrop-filter: blur(8px);
+    }
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .header-row > div:first-child { flex: 1; min-width: 200px; }
+    header h1 { margin: 0; font-size: 1.15rem; font-weight: 600; letter-spacing: -0.02em; }
+    header p { margin: 0.35rem 0 0; color: var(--muted); font-size: 0.85rem; }
+    main {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 1.25rem 1.25rem 2rem;
+      display: grid;
+      gap: 1rem;
+    }
+    section {
+      background: var(--panel);
+      border: 1px solid #253042;
+      border-radius: 12px;
+      padding: 1rem 1.1rem;
+    }
+    section h2 {
+      margin: 0 0 0.75rem;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.25rem; }
+    .row { display: grid; gap: 0.65rem; }
+    @media (min-width: 640px) {
+      .row.cols-2 { grid-template-columns: 1fr 1fr; }
+      .row.cols-3 { grid-template-columns: repeat(3, 1fr); }
+    }
+    input {
+      width: 100%;
+      padding: 0.45rem 0.55rem;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: var(--text);
+      font-size: 0.9rem;
+      font-family: var(--mono);
+    }
+    input:focus {
+      outline: 2px solid rgba(61, 139, 253, 0.45);
+      border-color: var(--accent);
+    }
+    .inventory {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0.75rem 1.25rem;
+      font-family: var(--mono);
+      font-size: 0.95rem;
+    }
+    .inventory strong { color: var(--ok); font-weight: 600; }
+    .inventory span.hint { color: var(--muted); font-size: 0.8rem; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 0.45rem 0.85rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      font-family: var(--font);
+      transition: transform 0.05s ease, filter 0.15s;
+    }
+    button:active { transform: scale(0.98); }
+    button.primary { background: var(--accent); color: #fff; }
+    button.secondary { background: #334155; color: var(--text); }
+    button.danger { background: #c2414f; color: #fff; }
+    button.ghost { background: transparent; border: 1px solid #475569; color: var(--text); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    pre#log {
+      margin: 0;
+      max-height: 220px;
+      overflow: auto;
+      padding: 0.65rem 0.75rem;
+      border-radius: 8px;
+      background: #0b1220;
+      border: 1px solid #1e293b;
+      font-size: 0.78rem;
+      line-height: 1.4;
+      color: #cbd5e1;
+      font-family: var(--mono);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .pill {
+      display: inline-block;
+      padding: 0.15rem 0.45rem;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      background: #1e3a5f;
+      color: #93c5fd;
+    }
+    .ttl-wrap { margin-top: 0.85rem; }
+    .ttl-hint { font-size: 0.72rem; color: var(--muted); margin: 0 0 0.4rem; }
+    table.ttl {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+    }
+    table.ttl th, table.ttl td {
+      text-align: left;
+      padding: 0.35rem 0.45rem;
+      border-bottom: 1px solid #253042;
+      vertical-align: top;
+    }
+    table.ttl th { color: var(--muted); font-weight: 600; width: 7rem; }
+    table.ttl td.key { word-break: break-all; color: #94a3b8; font-size: 0.72rem; }
+    table.ttl td.sec { white-space: nowrap; color: var(--warn); font-weight: 600; }
+    table.ttl td.desc { color: var(--muted); font-size: 0.74rem; line-height: 1.35; }
+    table.txn th.chk { width: 2.25rem; text-align: center; vertical-align: middle; }
+    table.txn th.chk input { width: auto; cursor: pointer; }
+    table.txn td.chk { text-align: center; vertical-align: middle; }
+    table.txn td.chk input { width: auto; cursor: pointer; }
+    label.inline { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; color: var(--muted); cursor: pointer; margin-top: 1.5rem; }
+    label.inline input { width: auto; }
+    table.txn { font-size: 0.76rem; }
+    table.txn td.mono { font-family: var(--mono); font-size: 0.72rem; word-break: break-all; }
+    table.txn td.act { white-space: nowrap; }
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .modal[hidden] { display: none !important; }
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+    }
+    .modal-panel {
+      position: relative;
+      width: 100%;
+      max-width: 420px;
+      background: var(--panel);
+      border: 1px solid #253042;
+      border-radius: 12px;
+      padding: 1.15rem 1.25rem;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
+    }
+    .modal-panel h3 { margin: 0 0 0.5rem; font-size: 1rem; }
+    .modal-panel .ttl-hint { margin-bottom: 0.75rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-row">
+      <div>
+        <h1>Reserved Unit Service <span class="pill">PoC</span></h1>
+        <p id="ttlSubtitle">Deduct on reserve · … · Lua atomicity · expiry rollback listener</p>
+      </div>
+      <button type="button" class="secondary" id="btnConfigureTTL">Configure TTL</button>
+    </div>
+  </header>
+
+  <div id="cfgModal" class="modal" hidden aria-hidden="true">
+    <div class="modal-backdrop" id="cfgBackdrop"></div>
+    <div class="modal-panel" role="dialog" aria-labelledby="cfgTitle">
+      <h3 id="cfgTitle">Reserve TTL</h3>
+      <p class="ttl-hint">Updates apply to <strong>new</strong> reserves only (in-memory; restart restores <code>RESERVE_TTL_SECONDS</code> from env). Allowed range: 1–604800 seconds.</p>
+      <label for="cfgReserveTTL">Reserve TTL (seconds)</label>
+      <input id="cfgReserveTTL" type="number" min="1" max="604800" step="1" />
+      <p class="ttl-hint" style="margin-top:0.65rem">Rollback buffer (from env, read-only): <strong id="cfgRollbackBuf">—</strong>s · rollback key TTL: <strong id="cfgRollbackKey">—</strong>s</p>
+      <div class="btn-row" style="margin-top:1rem">
+        <button type="button" class="primary" id="cfgApply">Apply</button>
+        <button type="button" class="ghost" id="cfgCancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+  <main>
+    <section>
+      <h2>Fund & inventory</h2>
+      <div class="row cols-3">
+        <div>
+          <label for="fundCode">Fund code</label>
+          <input id="fundCode" value="GROWTH" autocomplete="off" />
+        </div>
+        <div>
+          <label for="addInvUnit">Add inventory (units)</label>
+          <input id="addInvUnit" type="text" value="1000000" inputmode="decimal" placeholder="e.g. 1000000" autocomplete="off" />
+        </div>
+        <div>
+          <label for="poll">Auto-refresh (seconds)</label>
+          <input id="poll" type="number" min="0" max="60" value="3" />
+        </div>
+      </div>
+      <div class="inventory" id="invBox">
+        <span>Remaining units: <strong id="invUnit">—</strong></span>
+        <span class="hint">scaled: <span id="invScaled">—</span></span>
+      </div>
+      <div class="ttl-wrap">
+        <p class="ttl-hint">Redis TTL (seconds remaining): <code>-3</code> = template row (identifier not supplied; no Redis TTL run), <code>-2</code> = missing key, <code>-1</code> = no expiry. Sends both transaction fields so differing reserve vs confirm transactionNo each get a lock row.</p>
+        <table class="ttl" id="ttlTable" aria-label="Key TTLs">
+          <thead><tr><th>Redis key</th><th>Role</th><th>Details</th><th>TTL (sec)</th></tr></thead>
+          <tbody id="ttlBody"><tr><td colspan="4" class="key">Loading…</td></tr></tbody>
+        </table>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="secondary" id="btnNewFund">New fund</button>
+        <button type="button" class="primary" id="btnAddInventory">Add inventory</button>
+        <button type="button" class="ghost" id="btnRefresh">Refresh inventory &amp; TTLs</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Reserve</h2>
+      <div class="row cols-3">
+        <div>
+          <label for="txnNo">transactionNo</label>
+          <input id="txnNo" autocomplete="off" />
+        </div>
+        <div>
+          <label for="txnType">transactionType</label>
+          <input id="txnType" value="SUBSCRIBE" autocomplete="off" />
+        </div>
+        <div>
+          <label for="unit">unit</label>
+          <input id="unit" type="text" value="10.0" inputmode="decimal" autocomplete="off" />
+        </div>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="secondary" id="btnNewTxn">New transactionNo</button>
+        <button type="button" class="primary" id="btnReserve">POST reserve</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Transactions — confirm by selection</h2>
+      <p class="ttl-hint">Lists active <code>fund:resv:*</code> keys (Redis SCAN). <strong>Check</strong> row(s) in the table, apply to confirm fields, or confirm (multiple checked = confirmed in order).</p>
+      <div class="row">
+        <div>
+          <label for="txnFilterFundWrap">Scope</label>
+          <label class="inline" id="txnFilterFundWrap"><input type="checkbox" id="txnFilterFund" checked /> Only fund: <span id="txnFilterFundLabel" style="color:var(--text)">GROWTH</span></label>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="secondary" id="btnRefreshTxns">Refresh pending list</button>
+        <button type="button" class="ghost" id="btnApplyTxn">Apply selection → confirm fields</button>
+        <button type="button" class="primary" id="btnConfirmFromPanel">Confirm selected reservation</button>
+      </div>
+      <div class="ttl-wrap" style="margin-top:0.75rem">
+        <table class="ttl txn" aria-label="Pending reservations">
+          <thead>
+            <tr>
+              <th class="chk"><input type="checkbox" id="txnSelectAll" title="Select all" aria-label="Select all pending reservations" /></th>
+              <th>transactionNo</th>
+              <th>Fund</th>
+              <th>Type</th>
+              <th>Units</th>
+              <th>TTL (s)</th>
+              <th>reservedId</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="txnTableBody"><tr><td colspan="8" class="key">Not loaded</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>Confirm / cancel</h2>
+      <div class="row cols-2">
+        <div>
+          <label for="reservedId">reservedId</label>
+          <input id="reservedId" placeholder="from reserve response" autocomplete="off" />
+        </div>
+        <div>
+          <label for="txnNoConfirm">transactionNo (confirm)</label>
+          <input id="txnNoConfirm" autocomplete="off" />
+        </div>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="primary" id="btnConfirm">POST confirm</button>
+        <button type="button" class="danger" id="btnCancel">POST cancel</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Response log</h2>
+      <pre id="log"></pre>
+      <div class="btn-row">
+        <button type="button" class="ghost" id="btnClearLog">Clear log</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const logEl = $("log");
+
+    function log(line) {
+      const t = new Date().toISOString().slice(11, 23);
+      logEl.textContent += "[" + t + "] " + line + "\n";
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function api(path, opts) {
+      return fetch(path, opts).then(async (r) => {
+        const text = await r.text();
+        let body;
+        try { body = JSON.parse(text); } catch { body = text; }
+        return { ok: r.ok, status: r.status, body };
+      });
+    }
+
+    function formatTTL(sec) {
+      if (sec === -3) return "— (-3)";
+      if (sec === -2) return "— (-2)";
+      if (sec === -1) return "∞ (-1)";
+      return String(sec);
+    }
+
+    async function refreshKeyTTLs() {
+      const fund = $("fundCode").value.trim() || "GROWTH";
+      const reservedId = $("reservedId").value.trim();
+      const txnReserve = $("txnNo").value.trim();
+      const txnConfirm = $("txnNoConfirm").value.trim();
+      const q = new URLSearchParams();
+      if (reservedId) q.set("reservedId", reservedId);
+      if (txnReserve) q.append("transactionNo", txnReserve);
+      if (txnConfirm) q.append("transactionNo", txnConfirm);
+      const qs = q.toString();
+      const path = "/api/v1/fund/" + encodeURIComponent(fund) + "/key-ttls" + (qs ? "?" + qs : "");
+      const { ok, status, body } = await api(path);
+      const tbody = $("ttlBody");
+      if (!ok) {
+        tbody.innerHTML = "<tr><td colspan=\"4\" class=\"key\">TTL error: " + status + "</td></tr>";
+        return;
+      }
+      const rows = (body.data && body.data.keys) || [];
+      tbody.innerHTML = rows.map((k) =>
+        "<tr><td class=\"key\">" + escapeHtml(k.key) + "</td><td>" + escapeHtml(k.label) +
+        "</td><td class=\"desc\">" + escapeHtml(k.description || "") +
+        "</td><td class=\"sec\">" + escapeHtml(formatTTL(k.ttlSeconds)) + "</td></tr>"
+      ).join("") || "<tr><td colspan=\"4\" class=\"key\">No keys</td></tr>";
+    }
+
+    function escapeHtml(s) {
+      return String(s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/\"/g, "&quot;");
+    }
+
+    async function refreshInventory() {
+      const fund = $("fundCode").value.trim() || "GROWTH";
+      const { ok, status, body } = await api("/api/v1/fund/" + encodeURIComponent(fund) + "/inventory");
+      if (!ok) {
+        $("invUnit").textContent = "error";
+        $("invScaled").textContent = status;
+        log("inventory GET failed: " + status + " " + JSON.stringify(body));
+        return;
+      }
+      const d = body.data || {};
+      $("invUnit").textContent = typeof d.unit === "number" ? d.unit.toLocaleString(undefined, { maximumFractionDigits: 4 }) : String(d.unit ?? "—");
+      $("invScaled").textContent = d.scaled ?? "—";
+    }
+
+    async function refreshAll() {
+      await refreshKeyTTLs();
+      await refreshInventory();
+      await refreshPendingReservations();
+    }
+
+    let pendingItems = [];
+
+    function shortId(id) {
+      if (!id) return "";
+      if (id.length <= 14) return id;
+      return id.slice(0, 8) + "…" + id.slice(-4);
+    }
+
+    async function refreshPendingReservations() {
+      const filterFund = $("txnFilterFund").checked;
+      const fund = $("fundCode").value.trim();
+      let path = "/api/v1/fund/pending-reservations";
+      if (filterFund && fund) path += "?fundCode=" + encodeURIComponent(fund);
+      const { ok, status, body } = await api(path);
+      const tbody = $("txnTableBody");
+      const selAll = $("txnSelectAll");
+      if (!ok) {
+        pendingItems = [];
+        tbody.innerHTML = '<tr><td colspan="8" class="key">Load failed</td></tr>';
+        if (selAll) { selAll.checked = false; selAll.disabled = true; }
+        return;
+      }
+      pendingItems = (body.data && body.data.items) || [];
+      $("txnFilterFundLabel").textContent = fund || "(empty)";
+      if (!pendingItems.length) {
+        tbody.innerHTML = '<tr><td colspan="8" class="key">No pending reservations' +
+          (filterFund && fund ? " for " + escapeHtml(fund) : "") + "</td></tr>";
+        if (selAll) { selAll.checked = false; selAll.disabled = true; }
+        return;
+      }
+      if (selAll) selAll.disabled = false;
+      tbody.innerHTML = pendingItems.map((it, i) =>
+        '<tr><td class="chk"><input type="checkbox" class="txn-cb" data-idx="' + i + '" aria-label="Select pending reservation row ' + i + '" /></td><td>' +
+        escapeHtml(it.transactionNo) + "</td><td>" + escapeHtml(it.fundCode) + "</td><td>" + escapeHtml(it.transactionType) +
+        "</td><td>" + escapeHtml(String(it.unit)) + "</td><td class=\"sec\">" + escapeHtml(String(it.ttlSeconds)) +
+        "</td><td class=\"mono\">" + escapeHtml(shortId(it.reservedId)) +
+        "</td><td class=\"act\"><button type=\"button\" class=\"ghost txn-use\" data-idx=\"" + i + "\">Use</button></td></tr>"
+      ).join("");
+      if (selAll) selAll.checked = false;
+    }
+
+    function getCheckedPending() {
+      const out = [];
+      document.querySelectorAll(".txn-cb:checked").forEach((cb) => {
+        const idx = parseInt(cb.getAttribute("data-idx"), 10);
+        if (!Number.isNaN(idx) && pendingItems[idx]) out.push(pendingItems[idx]);
+      });
+      return out;
+    }
+
+    function applyTxnSelectionToFields() {
+      const items = getCheckedPending();
+      if (!items.length) {
+        log("transactions: check at least one pending reservation");
+        return;
+      }
+      const it = items[0];
+      if (items.length > 1) log("transactions: multiple checked — applying first row only to confirm fields");
+      $("reservedId").value = it.reservedId;
+      $("txnNoConfirm").value = it.transactionNo;
+      log("applied " + it.transactionNo + " → confirm fields");
+      refreshKeyTTLs();
+    }
+
+    $("btnApplyTxn").onclick = () => applyTxnSelectionToFields();
+
+    $("btnConfirmFromPanel").onclick = async () => {
+      const items = getCheckedPending();
+      if (!items.length) {
+        log("confirm (panel): check at least one reservation");
+        return;
+      }
+      for (const it of items) {
+        const { ok, status, body } = await api("/api/v1/fund/confirm", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reservedId: it.reservedId, transactionNo: it.transactionNo }),
+        });
+        log("confirm (panel) " + it.transactionNo + " " + status + " " + JSON.stringify(body));
+      }
+      refreshAll();
+    };
+
+    $("btnRefreshTxns").onclick = () => refreshPendingReservations();
+    $("txnFilterFund").addEventListener("change", () => refreshPendingReservations());
+
+    $("txnSelectAll").addEventListener("change", () => {
+      const on = $("txnSelectAll").checked;
+      document.querySelectorAll(".txn-cb").forEach((cb) => { cb.checked = on; });
+    });
+
+    $("txnTableBody").addEventListener("click", (e) => {
+      const btn = e.target.closest(".txn-use");
+      if (!btn) return;
+      const idx = parseInt(btn.getAttribute("data-idx"), 10);
+      if (Number.isNaN(idx) || !pendingItems[idx]) return;
+      document.querySelectorAll(".txn-cb").forEach((cb) => { cb.checked = false; });
+      const rowCb = document.querySelector('.txn-cb[data-idx="' + idx + '"]');
+      if (rowCb) rowCb.checked = true;
+      $("reservedId").value = pendingItems[idx].reservedId;
+      $("txnNoConfirm").value = pendingItems[idx].transactionNo;
+      log("applied " + pendingItems[idx].transactionNo + " → confirm fields");
+      refreshKeyTTLs();
+    });
+
+    function syncTxnFundLabel() {
+      $("txnFilterFundLabel").textContent = $("fundCode").value.trim() || "(empty)";
+    }
+    $("fundCode").addEventListener("input", syncTxnFundLabel);
+    $("fundCode").addEventListener("change", syncTxnFundLabel);
+
+    function randomTxn() {
+      return "TXN-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+    }
+
+    function randomFundCode() {
+      return "FUND-" + Date.now().toString(36).toUpperCase() + "-" + Math.random().toString(36).slice(2, 6).toUpperCase();
+    }
+
+    $("btnNewFund").onclick = () => {
+      $("fundCode").value = randomFundCode();
+      $("reservedId").value = "";
+      const t = randomTxn();
+      $("txnNo").value = t;
+      $("txnNoConfirm").value = t;
+      log("new fund: " + $("fundCode").value + " (cleared reservation, new transactionNo)");
+      refreshAll();
+    };
+
+    $("btnAddInventory").onclick = async () => {
+      const fund = $("fundCode").value.trim();
+      if (!fund) {
+        log("add inventory: fund code required");
+        return;
+      }
+      const raw = $("addInvUnit").value.trim();
+      const unit = Number(raw);
+      if (!raw || Number.isNaN(unit) || unit <= 0) {
+        log("add inventory: enter a positive unit amount");
+        return;
+      }
+      const { ok, status, body } = await api("/api/v1/fund/" + encodeURIComponent(fund) + "/inventory/add", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ unit }),
+      });
+      log("inventory/add " + status + " " + JSON.stringify(body));
+      refreshAll();
+    };
+
+    $("btnNewTxn").onclick = () => {
+      const t = randomTxn();
+      $("txnNo").value = t;
+      $("txnNoConfirm").value = t;
+      log("generated transactionNo: " + t);
+    };
+
+    $("btnRefresh").onclick = () => refreshAll();
+    $("btnClearLog").onclick = () => { logEl.textContent = ""; };
+
+    function fillConfigForm(d) {
+      $("cfgReserveTTL").value = d.reserveTTLSeconds;
+      $("cfgRollbackBuf").textContent = d.rollbackTTLBufferSeconds;
+      $("cfgRollbackKey").textContent = d.rollbackKeyTTLSeconds;
+    }
+
+    function closeCfgModal() {
+      $("cfgModal").hidden = true;
+      $("cfgModal").setAttribute("aria-hidden", "true");
+    }
+
+    async function openCfgModal() {
+      const { ok, body } = await api("/api/v1/config");
+      if (ok && body.data) fillConfigForm(body.data);
+      $("cfgModal").hidden = false;
+      $("cfgModal").setAttribute("aria-hidden", "false");
+      $("cfgReserveTTL").focus();
+    }
+
+    $("btnConfigureTTL").onclick = () => openCfgModal();
+    $("cfgBackdrop").onclick = () => closeCfgModal();
+    $("cfgCancel").onclick = () => closeCfgModal();
+
+    $("cfgApply").onclick = async () => {
+      const v = parseInt($("cfgReserveTTL").value, 10);
+      if (Number.isNaN(v) || v < 1 || v > 604800) {
+        log("config: reserve TTL must be an integer 1–604800");
+        return;
+      }
+      const { ok, status, body } = await api("/api/v1/config", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reserveTTLSeconds: v }),
+      });
+      log("PATCH /api/v1/config " + status + " " + JSON.stringify(body));
+      if (ok && body.data) {
+        closeCfgModal();
+        fillConfigForm(body.data);
+        updateTTLSubtitle(body.data);
+      }
+    };
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !$("cfgModal").hidden) closeCfgModal();
+    });
+
+    $("btnReserve").onclick = async () => {
+      const fund = $("fundCode").value.trim() || "GROWTH";
+      const transactionNo = $("txnNo").value.trim();
+      const transactionType = $("txnType").value.trim() || "SUBSCRIBE";
+      const unitRaw = $("unit").value.trim();
+      if (!transactionNo) {
+        log("reserve: transactionNo required");
+        return;
+      }
+      const payload = { transactionNo, transactionType, unit: Number(unitRaw) };
+      const { ok, status, body } = await api("/api/v1/fund/" + encodeURIComponent(fund) + "/reserve", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      log("reserve " + status + " " + JSON.stringify(body));
+      if (ok && body.data && body.data.reservedId) {
+        $("reservedId").value = body.data.reservedId;
+        $("txnNoConfirm").value = body.data.transactionNo || transactionNo;
+      }
+      refreshAll();
+    };
+
+    $("btnConfirm").onclick = async () => {
+      const reservedId = $("reservedId").value.trim();
+      const transactionNo = $("txnNoConfirm").value.trim();
+      if (!reservedId || !transactionNo) {
+        log("confirm: reservedId and transactionNo required");
+        return;
+      }
+      const { ok, status, body } = await api("/api/v1/fund/confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reservedId, transactionNo }),
+      });
+      log("confirm " + status + " " + JSON.stringify(body));
+      refreshAll();
+    };
+
+    $("btnCancel").onclick = async () => {
+      const reservedId = $("reservedId").value.trim();
+      if (!reservedId) {
+        log("cancel: reservedId required");
+        return;
+      }
+      const { ok, status, body } = await api("/api/v1/fund/cancel", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reservedId }),
+      });
+      log("cancel " + status + " " + JSON.stringify(body));
+      refreshAll();
+    };
+
+    let fundRefreshTimer = null;
+    function scheduleFundRefresh() {
+      clearTimeout(fundRefreshTimer);
+      fundRefreshTimer = setTimeout(refreshAll, 300);
+    }
+    $("fundCode").addEventListener("change", refreshAll);
+    $("fundCode").addEventListener("input", scheduleFundRefresh);
+    $("reservedId").addEventListener("input", refreshKeyTTLs);
+    $("txnNo").addEventListener("input", refreshKeyTTLs);
+    $("txnNoConfirm").addEventListener("input", refreshKeyTTLs);
+
+    let timer = null;
+    function schedulePoll() {
+      if (timer) clearInterval(timer);
+      const sec = Number($("poll").value);
+      if (sec > 0) timer = setInterval(refreshAll, sec * 1000);
+    }
+    $("poll").addEventListener("change", schedulePoll);
+
+    $("txnNo").value = randomTxn();
+    $("txnNoConfirm").value = $("txnNo").value;
+
+    function updateTTLSubtitle(d) {
+      $("ttlSubtitle").textContent =
+        "Deduct on reserve · reserve TTL " + d.reserveTTLSeconds + "s · rollback key TTL " + d.rollbackKeyTTLSeconds +
+        "s · Lua atomicity · expiry rollback listener";
+    }
+
+    async function loadTTLConfig() {
+      const { ok, body } = await api("/api/v1/config");
+      if (!ok || !body.data) {
+        $("ttlSubtitle").textContent =
+          "Deduct on reserve · TTL from env · Lua atomicity · expiry rollback listener";
+        return;
+      }
+      updateTTLSubtitle(body.data);
+    }
+
+    syncTxnFundLabel();
+    loadTTLConfig();
+    refreshAll();
+    schedulePoll();
+  </script>
+</body>
+</html>
